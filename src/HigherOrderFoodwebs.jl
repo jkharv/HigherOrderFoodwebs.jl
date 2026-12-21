@@ -1,23 +1,24 @@
 module HigherOrderFoodwebs
 
 using SpeciesInteractionNetworks 
-using AnnotatedHypergraphs
 using Distributions
 using SparseArrays
 using LinearAlgebra
 using Combinatorics
 using Random
+using Reexport
 
 using SciMLBase
 using SymbolicIndexingInterface
-
 using OrdinaryDiffEqTsit5
-using OrdinaryDiffEqRosenbrock
 
 using RuntimeGeneratedFunctions
 RuntimeGeneratedFunctions.init(@__MODULE__)
 
 using MacroTools: prewalk
+
+include("./AnnotatedHypergraphs/AnnotatedHypergraphs.jl")
+@reexport using .AnnotatedHypergraphs
 
 # ---------------------- #
 # Core type declarations #
@@ -109,6 +110,7 @@ export trim_network
 # ------ #
 # Motifs #
 # ------ #
+include("./motifs/vf2.jl")
 include("./motifs/motifs.jl")
 export findmotif
 
