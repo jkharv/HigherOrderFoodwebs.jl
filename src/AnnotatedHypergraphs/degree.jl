@@ -1,3 +1,9 @@
+"""
+    generality(web::AnnotatedHyperedge, sp::T) where {T}
+
+Returns the number of interactions in `web` in which `sp` plays the role of
+`:subject`
+"""
 function SpeciesInteractionNetworks.generality(
     web::AnnotatedHypergraph, 
     sp::T) where {T}
@@ -7,6 +13,12 @@ function SpeciesInteractionNetworks.generality(
     return length(d)
 end
 
+"""
+    generality(web::AnnotatedHyperedge, sp::T) where {T}
+
+Returns the number of interactions in `web` in which `sp` plays the role of
+`:object`
+"""
 function SpeciesInteractionNetworks.vulnerability(
     web::AnnotatedHypergraph, sp::T) where {T}
 
@@ -15,31 +27,46 @@ function SpeciesInteractionNetworks.vulnerability(
     return length(d)
 end
 
-function SpeciesInteractionNetworks.degree(
-    N::AnnotatedHyperedge, sp::T) where {T}
+"""
+    generality(web::AnnotatedHyperedge, sp::T) where {T}
 
-    d = generality(N, sp) + vulnerability(N, sp)
-    correction = iszero(N[sp,sp]) ? zero(eltype(d)) : one(eltype(d))
-
-    return d - correction
-end
-
+Returns the number of interactions in `web` in which `sp` plays the role of
+`:object` or `:subject`
+"""
 function SpeciesInteractionNetworks.degree(
     web::AnnotatedHypergraph, sp::T) where {T}
 
     return generality(web, sp) + vulnerability(web, sp)
 end
 
-function SpeciesInteractionNetworks.generality(N::AnnotatedHypergraph)
+"""
+    generality(web::AnnotatedHypergraph)
 
-    Dict([sp => generality(N, sp) for sp in species(N)])
+Returns a `Dict{Symbol, Int64}` which contains the generality of each species in
+`web`.
+"""
+function SpeciesInteractionNetworks.generality(web::AnnotatedHypergraph)
+
+    Dict([sp => generality(web, sp) for sp in species(web)])
 end
 
+"""
+    vulnerability(web::AnnotatedHypergraph)
+
+Returns a `Dict{Symbol, Int64}` which contains the vulnerability of each species
+in `web`.
+"""
 function SpeciesInteractionNetworks.vulnerability(N::AnnotatedHypergraph)
     
     Dict([sp => vulnerability(N, sp) for sp in species(N)])
 end
 
+"""
+    degree(web::AnnotatedHypergraph)
+
+Returns a `Dict{Symbol, Int64}` which contains the degree of each species in
+`web`.
+"""
 function SpeciesInteractionNetworks.degree(N::AnnotatedHypergraph)
 
     Dict([sp => degree(N, sp) for sp in species(N)])
