@@ -1,8 +1,3 @@
-using HigherOrderFoodwebs
-using AnnotatedHypergraphs
-using SpeciesInteractionNetworks
-using BenchmarkTools
-
 # This is an implementation of the VF2 algorithm for solving the subgraph
 # isomorphism problem.
 #
@@ -17,131 +12,126 @@ struct VF2State
     g1::AnnotatedHypergraph
     g2::AnnotatedHypergraph
 
-    current_mapping::Dict{Symbol, Symbol}
+    succ1::Dict{Symbol, Set{Symbol}}
+    succ2::Dict{Symbol, Set{Symbol}}
+    pred1::Dict{Symbol, Set{Symbol}}
+    pred2::Dict{Symbol, Set{Symbol}}
 
-    tin1::Set{Symbol}
-    tout1::Set{Symbol}
-    
-    tin2::Set{Symbol}
-    tout2::Set{Symbol}
+    current_mapping::Dict{Symbol, Symbol}
+    lastadded::Union{Nothing, Symbol}
+
+    tin1::Dict{Symbol, Int64}
+    tout1::Dict{Symbol, Int64}
+
+    tin2::Dict{Symbol, Int64}
+    tout2::Dict{Symbol, Int64}
 end
 
 function VF2State(g1, g2)
 
+    succ1 = Dict{Symbol, Set{Symbol}}()
+    for sp in species(g1)
+        succ1[sp] = successors(g1, sp)
+    end
+
+    succ2 = Dict{Symbol, Set{Symbol}}()
+    for sp in species(g2)
+        succ2[sp] = successors(g2, sp)
+    end
+
+    pred1 = Dict{Symbol, Set{Symbol}}()
+    for sp in species(g1)
+        pred1[sp] = predecessors(g1, sp)
+    end
+
+    pred2 = Dict{Symbol, Set{Symbol}}()
+    for sp in species(g2)
+        pred2[sp] = predecessors(g2, sp)
+    end
+
     return VF2State(
-        1,
+        0,
         g1,
         g2,
+        succ1,
+        succ2,
+        pred1, 
+        pred2,
         Dict{Symbol, Symbol}(),
-        Set{Symbol}(),
-        Set{Symbol}(),
-        Set{Symbol}(),
-        Set{Symbol}(),
+        nothing,
+        Dict{Symbol, Int64}(),
+        Dict{Symbol, Int64}(),
+        Dict{Symbol, Int64}(),
+        Dict{Symbol, Int64}(),
     );
 end
 
-# sp is a object, other species is a subject. Arrows point in the direction of biomass flow.
-function outneighbours(g::AnnotatedHypergraph, spp::Vector{Symbol})::Vector{Symbol}
+#
+# Accessors for neighours
+#
 
-    nhbs = []
-
-    for intx in interactions(g)
-        if object(intx) in spp
-            push!(nhbs, subject(intx))
-        end
-    end
-
-    return unique(nhbs)
+function succ1(s::VF2State, sp::Symbol)::Set{Symbol}
+    return s.succ1[sp]
 end
 
-function outneighbours(g, sp::Symbol)::Vector{Symbol}
-    return outneighbours(g, [sp])
+function succ2(s::VF2State, sp::Symbol)::Set{Symbol} 
+    return s.succ2[sp]
 end
 
-# sp is a subject, other species is a object. Arrows point in the direction of biomass flow.
-function inneighbours(g::AnnotatedHypergraph, spp::Vector{Symbol})::Vector{Symbol}
-
-    nhbs = []
-
-    for intx in interactions(g)
-        if subject(intx) in spp
-            push!(nhbs, object(intx))
-        end
-    end
-
-    return unique(nhbs)
+function pred1(s::VF2State, sp::Symbol)::Set{Symbol}
+    return s.pred1[sp]
 end
 
-function inneighbours(g::AnnotatedHypergraph, sp::Symbol)::Vector{Symbol}
-    return inneighbours(g, [sp])
+function pred2(s::VF2State, sp::Symbol)::Set{Symbol}
+    return s.pred2[sp]
 end
 
-function neighbours(g::AnnotatedHypergraph, spp::Vector{Symbol})::Vector{Symbol}
+#
+# Accessors for tin tout ... 
+#
 
-    x = vcat(inneighbours(g, spp), outneighbours(g, spp))
-    return unique(x) 
+function tin1(s::VF2State)::Set{Symbol}
+
+    return setdiff(keys(s.tin1), keys(s.current_mapping))
 end
 
-function neighbours(g::AnnotatedHypergraph, sp::Symbol)::Vector{Symbol}
-    return neighbours(g, [sp])
+function tin2(s::VF2State)::Set{Symbol}
+
+    return setdiff(keys(s.tin2), values(s.current_mapping))
+end
+
+function tout1(s::VF2State)::Set{Symbol}
+
+    return setdiff(keys(s.tout1), keys(s.current_mapping))
+end
+
+function tout2(s::VF2State)::Set{Symbol}
+
+    return setdiff(keys(s.tout2), values(s.current_mapping))
 end
 
 function candidate_pairs(s::VF2State)::Vector{Tuple{Symbol, Symbol}}
 
-    current_mapping1::Vector{Symbol} = (collect ∘ keys)(s.current_mapping)
-    current_mapping2::Vector{Symbol} = (collect ∘ values)(s.current_mapping)
-
-    for v in setdiff(outneighbours(s.g1, current_mapping1), current_mapping1)
-        push!(s.tout1, v)
-    end
-
-    for v in setdiff(outneighbours(s.g2, current_mapping2), current_mapping2)
-        push!(s.tout2, v)
-    end
-
-    for v in setdiff(inneighbours(s.g1, current_mapping1), current_mapping1)
-        push!(s.tin1, v)
-    end
-
-    for v in setdiff(inneighbours(s.g2, current_mapping2), current_mapping2)
-        push!(s.tin2, v)
-    end
-
     # First case
-    if !isempty(s.tout1) & !isempty(s.tout1)
+    if !(isempty ∘ tout1)(s) & !(isempty ∘ tout2)(s)
 
-        return (vec ∘ collect ∘ Iterators.product)(s.tout1, s.tout2)
+        return (vec ∘ collect ∘ Iterators.product)(tout1(s), tout2(s))
     end
 
     # Second case
-    if !isempty(s.tin1) & !isempty(s.tin1)
+    if !(isempty ∘ tin1)(s) & !(isempty ∘ tin2)(s)
 
-        return (vec ∘ collect ∘ Iterators.product)(s.tin1, s.tin2)
+        return (vec ∘ collect ∘ Iterators.product)(tin1(s), tin2(s))
     end
 
     # This final case is reached when one of the graphs is non connected from
     # the current state. The candidates are all nodes not already in the
     # partial mapping.
-    all1 = setdiff(species(s.g1), current_mapping1)
-    all2 = setdiff(species(s.g2), current_mapping2)
+    all1 = setdiff(species(s.g1), keys(s.current_mapping))
+    all2 = setdiff(species(s.g2), values(s.current_mapping))
 
     return (vec ∘ collect ∘ Iterators.product)(all1, all2)
 end
-
-function hasmapping(s::VF2State, n::Symbol, m::Symbol)::Bool
-
-    if !(n in keys(s.current_mapping))
-        return false
-    end
-
-    if !(m in values(s.current_mapping))
-        return false
-    end
-
-    return s.current_mapping[n] == m
-end
-
-
 
 function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
 
@@ -157,14 +147,14 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     # mprime is a predecessor of m. And vice versa.
     for (nprime, mprime) in s.current_mapping
 
-        if nprime in inneighbours(s.g1, n)
-            if !(mprime in inneighbours(s.g2, m))
+        if nprime in pred1(s, n)
+            if !(mprime in pred2(s, m))
                 return false
             end
         end 
     
-        if mprime in inneighbours(s.g2, m)
-            if !(nprime in inneighbours(s.g1, n))
+        if mprime in pred2(s, m)
+            if !(nprime in pred1(s, n))
                 return false
             end
         end
@@ -178,14 +168,14 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     # mprime is a sucessor of m. And vice versa.
     for (nprime, mprime) in s.current_mapping
 
-        if nprime in outneighbours(s.g1, n)
-            if !(mprime in outneighbours(s.g2, m))
+        if nprime in succ1(s, n)
+            if !(mprime in succ2(s, m))
                 return false
             end
         end 
     
-        if mprime in outneighbours(s.g2, m)
-            if !(nprime in outneighbours(s.g1, n))
+        if mprime in succ2(s, m)
+            if !(nprime in succ1(s, n))
                 return false
             end
         end
@@ -195,15 +185,15 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     # F in
     #
 
-    x =  (length ∘ intersect)(outneighbours(s.g1, n), s.tin1)
-    y =  (length ∘ intersect)(outneighbours(s.g2, m), s.tin2)
+    x =  (length ∘ intersect)(succ1(s, n), tin1(s))
+    y =  (length ∘ intersect)(succ2(s, m), tin2(s))
 
     if x > y
         return false
     end
 
-    z = (length ∘ intersect)(inneighbours(s.g1, n), s.tin1)
-    w = (length ∘ intersect)(inneighbours(s.g2, m), s.tin2)
+    z = (length ∘ intersect)(pred1(s, n), tin1(s))
+    w = (length ∘ intersect)(pred2(s, m), tin2(s))
 
     if z > w
         return false
@@ -213,15 +203,15 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     # F out
     # 
 
-    x = (length ∘ intersect)(outneighbours(s.g1, n), s.tout1)
-    y = (length ∘ intersect)(outneighbours(s.g2, m), s.tout2)
+    x = (length ∘ intersect)(succ1(s, n), tout1(s))
+    y = (length ∘ intersect)(succ2(s, m), tout2(s))
 
     if x > y
         return false
     end
 
-    z = (length ∘ intersect)(inneighbours(s.g1, n), s.tout1)
-    w = (length ∘ intersect)(inneighbours(s.g2, m), s.tout2)
+    z = (length ∘ intersect)(pred1(s, n), tout1(s))
+    w = (length ∘ intersect)(pred2(s, m), tout2(s))
 
     if z > w
         return false
@@ -231,17 +221,17 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     # F new
     #    
 
-    t1 = union(s.tout1, s.tin1)
-    t2 = union(s.tout2, s.tin2)
+    t1 = union(tout1(s), tin1(s))
+    t2 = union(tout2(s), tin2(s))
 
     N1 = setdiff(setdiff(species(s.g1), keys(s.current_mapping)), t1)
     N2 = setdiff(setdiff(species(s.g2), values(s.current_mapping)), t2)
 
-    x = (length ∘ intersect)(outneighbours(s.g1, n), N1)
-    y = (length ∘ intersect)(outneighbours(s.g2, m), N2)
+    x = (length ∘ intersect)(succ1(s, n), N1)
+    y = (length ∘ intersect)(succ2(s, m), N2)
 
-    z = (length ∘ intersect)(inneighbours(s.g1, n), N1)
-    w = (length ∘ intersect)(inneighbours(s.g2, m), N2)
+    z = (length ∘ intersect)(pred1(s, n), N1)
+    w = (length ∘ intersect)(pred2(s, m), N2)
 
     if (x > y) | (z > w)
         return false
@@ -250,11 +240,87 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     return true
 end
 
+"""
+    the fout t_ vectors are assembled iteratively at each step of the tree by
+    adding just the new neighbours that are introduced by the latest pair added
+    to the partial mapping.
+
+    The value of the dict is the depth it was added at, this is used to restore
+    the state when backtracking.
+"""
+function update_t!(s, n, m)
+
+    # tin1
+    for sp in pred1(s, n)
+        if !haskey(s.tin1, sp)
+            s.tin1[sp] = s.depth
+        end
+    end
+
+    # tin2
+    for sp in pred2(s, m)
+        if !haskey(s.tin2, sp)
+            s.tin2[sp] = s.depth
+        end
+    end
+
+    # tout1
+    for sp in succ1(s, n)
+        if !haskey(s.tout1, sp)
+            s.tout1[sp] = s.depth
+        end
+    end
+
+    # tout2
+    for sp in succ2(s, m)
+        if !haskey(s.tout2, sp)
+            s.tout2[sp] = s.depth
+        end
+    end
+
+    return
+end
+
+"""
+    Restore the state to what it was before working on this node of the SSR
+"""
+function restore_state!(s::VF2State)
+
+    if !isnothing(s.lastadded)
+        delete!(s.current_mapping, s.lastadded)
+    end
+
+    for (k, v) in s.tin1 
+        if v >= s.depth
+            delete!(s.tin1, k)
+        end
+    end
+
+    for (k, v) in s.tin2 
+        if v >= s.depth
+            delete!(s.tin2, k)
+        end
+    end
+
+    for (k, v) in s.tout1 
+        if v >= s.depth
+            delete!(s.tout1, k)
+        end
+    end
+
+    for (k, v) in s.tout2 
+        if v >= s.depth
+            delete!(s.tout2, k)
+        end
+    end
+
+    return
+end
 
 function vf2match(s)::Vector{Dict{Symbol, Symbol}}
 
-    if s.depth > 100
-        error("Hit maximum recursion depth")
+    if s.depth > min(richness(s.g1), richness(s.g2))
+        error("You've recursed deeper than you should have.")
     end
 
     # Check if we're done
@@ -280,29 +346,24 @@ function vf2match(s)::Vector{Dict{Symbol, Symbol}}
             s.depth + 1,
             s.g1,
             s.g2,
+            s.succ1,
+            s.succ2,
+            s.pred1,
+            s.pred2,
             new_mapping,
-            Set{Symbol}(),
-            Set{Symbol}(),
-            Set{Symbol}(),
-            Set{Symbol}(),
+            n,
+            s.tin1,
+            s.tout1,
+            s.tin2,
+            s.tout2,
         );
+
+        update_t!(snew, n, m)
 
         append!(matches, vf2match(snew))
     end
 
+    restore_state!(s)
+
     return unique(matches)
 end
-
-net = structuralmodel(NicheModel, 100, 0.3)
-web = AnnotatedHypergraph(net)
-web = optimal_foraging(web)
-
-intxs = [
-    AnnotatedHyperedge([:sp1, :sp2], [:subject, :object]),
-    AnnotatedHyperedge([:sp1, :sp3], [:subject, :object]),
-]
-spp = Unipartite([:sp1, :sp2, :sp3])
-motif = AnnotatedHypergraph(spp, intxs)
-
-s = VF2State(motif,web);
-@time x = vf2match(s)

@@ -82,55 +82,65 @@ function is_motif_match(motif, subgraph)
     return true
 end
 
-"""
-    findmotif(motif::AnnotatedHypergraph, \
-    web::AnnotatedHypergraph)::Vector{Vector{AnnotatedHyperedge}}
+# """
+#     findmotif(motif::AnnotatedHypergraph, \
+#     web::AnnotatedHypergraph)::Vector{Vector{AnnotatedHyperedge}}
 
-Returns all the subgraphs of `web` that match `motif`.
+# Returns all the subgraphs of `web` that match `motif`.
 
-The outer `Vector` in the return type holds each match. The inner `Vector` holds
-the `AnnotatedHyperedge`s in `web` belonging to a particular subgraph which
-matches to `motif`
+# The outer `Vector` in the return type holds each match. The inner `Vector` holds
+# the `AnnotatedHyperedge`s in `web` belonging to a particular subgraph which
+# matches to `motif`
 
-This functions satisfies the F1 definition of motif matching. Furthermore, an
-`AnnotatedHyperedge` in the motif is considered to match an `AnnotatedHyperedge`
-in `web` when it can be found as a subset (⊆) within it.
-"""
+# This functions satisfies the F1 definition of motif matching. Furthermore, an
+# `AnnotatedHyperedge` in the motif is considered to match an `AnnotatedHyperedge`
+# in `web` when it can be found as a subset (⊆) within it.
+# """
+# function SpeciesInteractionNetworks.findmotif(
+#     motif::AnnotatedHypergraph,
+#     web::AnnotatedHypergraph)::Vector{Vector{AnnotatedHyperedge}}
+
+#     if richness(web) >= 30
+#         @info "This might take while..."
+#     end
+
+#     intx_combinations = combinations(
+#         1:(length ∘ interactions)(web),
+#         (length ∘ interactions)(motif)
+#     )
+
+#     spp_combinations = combinations(1:richness(web), richness(motif))
+#     perms = (incidence_matrix_permutations ∘ role_incidence_matrix)(motif)
+
+#     m = role_incidence_matrix(web)
+
+#     hits = []
+#     hits_lock = ReentrantLock()
+
+#     Threads.@threads for intxs in collect(intx_combinations)
+#         for spp in collect(spp_combinations)
+
+#             for p in perms
+
+#                 if is_motif_match(p, m[spp, intxs])
+
+#                     lock(hits_lock) do
+#                         push!(hits, interactions(web)[intxs])
+#                     end
+#                 end
+#             end
+#         end
+#     end
+
+#     return hits
+# end
+
 function SpeciesInteractionNetworks.findmotif(
-    motif::AnnotatedHypergraph,
-    web::AnnotatedHypergraph)::Vector{Vector{AnnotatedHyperedge}}
-
-    if richness(web) >= 30
-        @info "This might take while..."
-    end
-
-    intx_combinations = combinations(
-        1:(length ∘ interactions)(web),
-        (length ∘ interactions)(motif)
+    motif::AnnotatedHypergraph, 
+    web::AnnotatedHypergraph
     )
 
-    spp_combinations = combinations(1:richness(web), richness(motif))
-    perms = (incidence_matrix_permutations ∘ role_incidence_matrix)(motif)
-
-    m = role_incidence_matrix(web)
-
-    hits = []
-    hits_lock = ReentrantLock()
-
-    Threads.@threads for intxs in collect(intx_combinations)
-        for spp in collect(spp_combinations)
-
-            for p in perms
-
-                if is_motif_match(p, m[spp, intxs])
-
-                    lock(hits_lock) do
-                        push!(hits, interactions(web)[intxs])
-                    end
-                end
-            end
-        end
-    end
-
-    return hits
+    s = VF2State(motif, web)
+    return vf2match(s)
 end
+
