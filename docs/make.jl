@@ -9,14 +9,13 @@ fmt = Documenter.HTML(prettyurls = get(ENV, "CI", nothing) == "true")
 makedocs(
     sitename = "HigherOrderFoodwebs", 
     format = fmt,
-    modules = [HigherOrderFoodwebs],
     authors = "Jake Harvey",
     pages = [
         "Index" => "index.md"
     ]
 )
 
-deploydocs(
-    repo   = "github.com/jkharv/HigherOrderFoodwebs.jl.git",
-    devbranch = "main"
-)
+# deploydocs(
+#     repo   = "github.com/jkharv/HigherOrderFoodwebs.jl.git",
+#     devbranch = "main"
+# )
