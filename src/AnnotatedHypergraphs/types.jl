@@ -2,12 +2,31 @@
 # future, something fancier for roles may be to come.
 const RoleType = Symbol
 
+"""
+    AnnotatedHyperedge
+
+`AnnotatedHyperedge` represents the interactions in an `AnnotatedHypergraph`. A
+list of species as well as a list of the roles they play is stored. The
+`:subject` and `:object` roles are mandatory, each interactions must have
+exactly one of each. Both species and roles are stored as `Symbol`s.
+"""
 struct AnnotatedHyperedge{T}
 
     spp::Vector{T}
     roles::Vector{RoleType}
 end
 
+
+"""
+    AnnotatedHypergraph
+
+`AnnotatedHypergraph` is the main type used in this package. It represents an
+(unipartite only) annotated hypergraph and implements much the same interface as
+a `SpeciesInteractionNetwork` from
+[SpeciesInteractionNetworks.jl](https://poisotlab.github.io/SpeciesInteractionNetworks.jl)
+
+
+"""
 struct AnnotatedHypergraph{T}
 
     nodes::Unipartite{T}
