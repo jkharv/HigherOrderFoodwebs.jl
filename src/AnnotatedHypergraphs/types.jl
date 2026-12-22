@@ -24,8 +24,6 @@ end
 (unipartite only) annotated hypergraph and implements much the same interface as
 a `SpeciesInteractionNetwork` from
 [SpeciesInteractionNetworks.jl](https://poisotlab.github.io/SpeciesInteractionNetworks.jl)
-
-
 """
 struct AnnotatedHypergraph{T}
 

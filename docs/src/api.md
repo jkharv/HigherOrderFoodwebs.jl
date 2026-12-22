@@ -1,7 +1,6 @@
-
 # Public API
 
 ```@autodocs
-Modules = [HigherOrderFoodwebs, AnnotatedHypergraphs]
+Modules = [AnnotatedHypergraphs]
 Private = false
 ```

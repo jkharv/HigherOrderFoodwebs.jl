@@ -11,7 +11,7 @@ make sense for arbitrary modifiers. For example, the concept of nodes being
 roles. If your model includes parasites as modifiers of predator-prey
 interactions, making prey easier to catch, would it make sense for the predator
 to be a "neighbour" to the parasites of it's prey? Deciding that is a matter for
-the you, not us.
+you, not us.
 
 Because this package is dedicated to food webs, we make one imposition on the
 semantics of the model which made designing this API significantly easier: Each
