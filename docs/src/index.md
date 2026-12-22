@@ -30,16 +30,15 @@ biomass within a population; in this case the subject and object are the same
 species. In this package, we adopt the convention of explicitly including
 self-loops in the network to represent intraspecific dyanmics.
 
-# Note on API
+# Note on the API
 
 We aim for an API that conforms as closely as possible to the API of
 [SpeciesInteractionNetworks.jl](https://poisotlab.github.io/SpeciesInteractionNetworks.jl).
 However, The added complexity of annotated hypergraphs does necessitate some
 divergences from their API. Some elements of their API are not implemented on
-`AnnotatedHypergraph`. In still other instances, our API may differ slightly
-from that of SpeciesInteractionNetworks.jl. As best as possible, those
-differences are noted in the documentation for functions, and we offer a general
-summary here:
+`AnnotatedHypergraph`. In still other instances, our API may differ slightly. As
+best as possible, those differences are noted in the documentation for
+functions, and we offer a general summary here:
 
 * Functions that return interactions will return `AnnotatedHyperedge` or
   `Vector{AnnotatedHyperedge}` instead of `Tuple`s of species as in 

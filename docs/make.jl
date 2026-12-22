@@ -12,7 +12,13 @@ makedocs(
     authors = "Jake Harvey",
     # modules = [HigherOrderFoodwebs],
     pages = [
-        "Index" => "index.md"
+        "Home" => "index.md"
+        "Manual" => [
+            "Annotated Hypergraphs" => "annotated-hypergraph.md",
+            "Structural Models" => "structural-models.md",
+            "Dynamic Food Web Models" => "foodwebmodel.md",
+            "Simulating Food Webs" => "simulation.md"
+        ]
         "Reference" => [
             "Public API" => "api.md"
         ]
