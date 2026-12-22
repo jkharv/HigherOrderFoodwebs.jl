@@ -14,8 +14,27 @@ struct AnnotatedHyperedge{T}
 
     spp::Vector{T}
     roles::Vector{RoleType}
-end
 
+    function AnnotatedHyperedge(
+        spp::Vector{Symbol}, 
+        roles::Vector{Symbol}
+        )::AnnotatedHyperedge{Symbol}
+
+        if length(spp) != length(roles)
+            error("There must be that same number of roles given as species.")
+        end
+
+        if count(x -> x == :subject, roles) != 1
+            error("An interaction must have extactly one :subject species.")
+        end
+
+        if count(x -> x == :object, roles) != 1
+            error("An interaction must have extactly one :object species.")
+        end
+
+        return new{Symbol}(spp, roles)
+    end
+end
 
 """
     AnnotatedHypergraph
