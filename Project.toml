@@ -1,7 +1,12 @@
 name = "HigherOrderFoodwebs"
 uuid = "573a6084-d739-11ed-30ee-8d814a9e0f06"
 version = "0.1.0"
-authors = ["Jake Harvey <jacob.harvey@mail.mcgill.ca>"]
+
+[[authors]]
+given-names = "Jake"
+family-names = "Harvey"
+email = "jacob.harvey@mail.mcgill.ca"
+orcid = "https://orcid.org/0000-0003-3713-1824"
 
 [deps]
 Combinatorics = "861a8166-3701-5b0c-9a16-15d98fcdc6aa"
@@ -16,10 +21,6 @@ SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 SpeciesInteractionNetworks = "49e116ef-912f-4766-9e56-896a49944adc"
 SymbolicIndexingInterface = "2efcf032-c050-4f8e-a9bb-153293bab1f5"
-
-[compat]
-Random = "1.11.0"
-Reexport = "1.2.2"
 
 [workspace]
 projects = ["test", "docs"]
