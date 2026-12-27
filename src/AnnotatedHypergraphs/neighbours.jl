@@ -13,8 +13,8 @@ function SpeciesInteractionNetworks.successors(web::AnnotatedHypergraph, sp::T):
 
     for intx in interactions(web)
 
-        if object(intx) == sp
-            push!(nhbs, subject(intx))
+        if subject(intx) == sp
+            push!(nhbs, object(intx))
         end
     end
 
@@ -36,8 +36,8 @@ function SpeciesInteractionNetworks.predecessors(N::AnnotatedHypergraph, sp::T):
 
     for intx in interactions(N)
 
-        if subject(intx) == sp
-            push!(nhbs, object(intx))
+        if object(intx) == sp
+            push!(nhbs, subject(intx))
         end
     end
 

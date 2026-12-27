@@ -18,7 +18,6 @@ struct VF2State
     pred2::Dict{Symbol, Set{Symbol}}
 
     current_mapping::Dict{Symbol, Symbol}
-    lastadded::Union{Nothing, Symbol}
 
     tin1::Dict{Symbol, Int64}
     tout1::Dict{Symbol, Int64}
@@ -58,7 +57,6 @@ function VF2State(g1, g2)
         pred1, 
         pred2,
         Dict{Symbol, Symbol}(),
-        nothing,
         Dict{Symbol, Int64}(),
         Dict{Symbol, Int64}(),
         Dict{Symbol, Int64}(),
@@ -112,21 +110,21 @@ end
 
 function candidate_pairs(s::VF2State)::Vector{Tuple{Symbol, Symbol}}
 
-    # First case
+    # First case:
+    # Check for candidate pairs among successor nodes of the partial mapping.
     if !(isempty ∘ tout1)(s) & !(isempty ∘ tout2)(s)
-
         return (vec ∘ collect ∘ Iterators.product)(tout1(s), tout2(s))
     end
 
-    # Second case
+    # Second case:
+    # Check for candate pairs among predecessor ndoes of the partial mapping.
     if !(isempty ∘ tin1)(s) & !(isempty ∘ tin2)(s)
-
         return (vec ∘ collect ∘ Iterators.product)(tin1(s), tin2(s))
     end
 
-    # This final case is reached when one of the graphs is non connected from
-    # the current state. The candidates are all nodes not already in the
-    # partial mapping.
+    # This final case is reached when one of the graphs is non connected 
+    # from the current state. The candidates are all nodes not already 
+    # in the partial mapping.
     all1 = setdiff(species(s.g1), keys(s.current_mapping))
     all2 = setdiff(species(s.g2), values(s.current_mapping))
 
@@ -135,9 +133,9 @@ end
 
 function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
 
-    # The overall feasiblity rule comprises 5 sub rules:
-    # the first two check consistency of the partial solution,
-    # the others attempt to prune the future search space.
+    # The overall feasiblity rule comprises 5 sub rules: the first two check
+    # consistency of the partial mapping formed by addition of the candidate
+    # pair, the others attempt to prune the future search space.
 
     #
     # F pred
@@ -185,8 +183,8 @@ function isfeasible(s::VF2State, n::Symbol, m::Symbol)::Bool
     # F in
     #
 
-    x =  (length ∘ intersect)(succ1(s, n), tin1(s))
-    y =  (length ∘ intersect)(succ2(s, m), tin2(s))
+    x = (length ∘ intersect)(succ1(s, n), tin1(s))
+    y = (length ∘ intersect)(succ2(s, m), tin2(s))
 
     if x > y
         return false
@@ -282,34 +280,32 @@ function update_t!(s, n, m)
 end
 
 """
-    Restore the state to what it was before working on this node of the SSR
+Restore the state to what it was before working on this node of the SSR Remove
+the last added pair from the mapping and remove anything from t_* that was added
+at this depth.
 """
 function restore_state!(s::VF2State)
 
-    if !isnothing(s.lastadded)
-        delete!(s.current_mapping, s.lastadded)
-    end
-
     for (k, v) in s.tin1 
-        if v >= s.depth
+        if v == s.depth
             delete!(s.tin1, k)
         end
     end
 
     for (k, v) in s.tin2 
-        if v >= s.depth
+        if v == s.depth
             delete!(s.tin2, k)
         end
     end
 
     for (k, v) in s.tout1 
-        if v >= s.depth
+        if v == s.depth
             delete!(s.tout1, k)
         end
     end
 
     for (k, v) in s.tout2 
-        if v >= s.depth
+        if v == s.depth
             delete!(s.tout2, k)
         end
     end
@@ -323,6 +319,10 @@ function vf2match(s)::Vector{Dict{Symbol, Symbol}}
         error("You've recursed deeper than you should have.")
     end
 
+    if richness(s.g1) > richness(s.g2)
+        error("A subgraph must be smaller than the graph you're searching in.")
+    end
+
     # Check if we're done
     if length(s.current_mapping) == richness(s.g1)
         return [s.current_mapping]
@@ -330,7 +330,7 @@ function vf2match(s)::Vector{Dict{Symbol, Symbol}}
 
     ps = candidate_pairs(s)
     filter!(x -> isfeasible(s, first(x), last(x)), ps)
-    
+
     if isempty(ps)
         return []
     end
@@ -338,10 +338,11 @@ function vf2match(s)::Vector{Dict{Symbol, Symbol}}
     matches = []
 
     for (n, m) in ps
-    
+
+        # I am not reusing state to nearly the degree I could be.        
         new_mapping = copy(s.current_mapping)
         new_mapping[n] = m
-        
+
         snew = VF2State(
             s.depth + 1,
             s.g1,
@@ -351,7 +352,6 @@ function vf2match(s)::Vector{Dict{Symbol, Symbol}}
             s.pred1,
             s.pred2,
             new_mapping,
-            n,
             s.tin1,
             s.tout1,
             s.tin2,
@@ -359,7 +359,6 @@ function vf2match(s)::Vector{Dict{Symbol, Symbol}}
         );
 
         update_t!(snew, n, m)
-
         append!(matches, vf2match(snew))
     end
 

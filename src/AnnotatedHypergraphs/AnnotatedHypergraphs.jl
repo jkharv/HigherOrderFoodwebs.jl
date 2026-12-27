@@ -26,6 +26,9 @@ include("degree.jl")
 export degree
 export generality, vulnerability
 
+include("neighbours.jl")
+export successors, predecessors, neighbors
+
 include("pretty_printing.jl")
 
 end
