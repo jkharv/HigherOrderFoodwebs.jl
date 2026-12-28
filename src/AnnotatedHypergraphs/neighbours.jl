@@ -1,12 +1,11 @@
 """
     successors(web::AnnotatedHypergraph, sp::Symbol)::Set{Symbol}
 
-Returns a `Set{Symbol}` of all species which consume `sp`
 """
 function SpeciesInteractionNetworks.successors(web::AnnotatedHypergraph, sp::T)::Set{T} where {T}
 
     if !(sp in species(web))
-        error("The species $sp is not in the network")
+        error("The species \"$sp\" is not in the network")
     end
 
     nhbs = Set{T}()
@@ -24,12 +23,11 @@ end
 """
     predecessors(web::AnnotatedHypergraph, sp::Symbol)::Set{Symbol}
 
-Returns a `Set{Symbol}` of all species which are consumed by `sp`
 """
 function SpeciesInteractionNetworks.predecessors(N::AnnotatedHypergraph, sp::T)::Set{T} where {T}
 
     if !(sp in species(N))
-        error("The species $sp is not in the network")
+        error("The species \"$sp\" is not in the network")
     end
 
     nhbs = Set{T}()
