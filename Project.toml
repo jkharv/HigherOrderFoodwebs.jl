@@ -19,9 +19,6 @@ SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 SpeciesInteractionNetworks = "49e116ef-912f-4766-9e56-896a49944adc"
 SymbolicIndexingInterface = "2efcf032-c050-4f8e-a9bb-153293bab1f5"
 
-[sources]
-SpeciesInteractionNetworks = {path = "../SpeciesInteractionNetworks.jl"}
-
 [[authors]]
 email = "jacob.harvey@mail.mcgill.ca"
 family-names = "Harvey"
