@@ -4,5 +4,5 @@ function SpeciesInteractionNetworks.findmotif(
     )
 
     s = VF2State(motif, web)
-    return vf2match(s)
+    return vf2match!(s, 1)
 end
